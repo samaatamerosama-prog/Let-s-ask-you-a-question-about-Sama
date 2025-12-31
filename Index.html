@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sama Quiz 🎉</title>
+<style>
+  html, body { margin:0; padding:0; font-family:Arial,sans-serif; overflow:hidden; height:100%; }
+  body { background: linear-gradient(135deg,#f9c2e2,#d7bfff); color:#fff; text-align:center; }
+
+  .slide { width:100%; height:100vh; position:absolute; top:0; left:0; display:flex; flex-direction:column; justify-content:center; align-items:center; transition: all 0.5s ease; }
+  .hidden { display:none; }
+
+  button { background: rgba(255,255,255,0.6); border:none; padding:16px 30px; margin:10px; border-radius:16px; font-size:20px; cursor:pointer; width:70%; max-width:300px; transition:0.3s; }
+  button:hover { background: rgba(255,255,255,0.9); }
+
+  #win { display:none; position:fixed; inset:0; background: rgba(0,0,0,0.85); color:gold; font-size:32px; display:flex; align-items:center; justify-content:center; flex-direction:column; z-index:1000; padding:20px; }
+  #win span { display:inline-block; animation:sparkle 1s infinite alternate; }
+  @keyframes sparkle { from { text-shadow:0 0 5px gold; } to { text-shadow:0 0 20px gold; } }
+
+  canvas { position:fixed; top:0; left:0; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<!-- Intro Slide -->
+<div id="introSlide" class="slide">
+  <h1>Hey Dee! 💖</h1>
+  <button onclick="goToQuiz()">Start Quiz</button>
+</div>
+
+<!-- Quiz Slide -->
+<div id="quizSlide" class="slide hidden">
+  <h1>Choose two answers!</h1>
+  <div class="choices">
+    <button onclick="checkAnswer(1)">1) Grades</button>
+    <button onclick="checkAnswer(2)">2) Friends loss</button>
+    <button onclick="checkAnswer(3)">3) Old crush</button>
+    <button onclick="checkAnswer(4)">4) A late reply</button>
+    <button onclick="checkAnswer(5)">5) Someone’s tone</button>
+    <button onclick="checkAnswer(6)">6) What I’ll eat</button>
+  </div>
+</div>
+
+<!-- Win Message -->
+<div id="win">
+  <span>🎉 Happy New Year dear Dee 🎉</span><br>
+  <span>💖 Me love u 💖</span>
+</div>
+
+<!-- Canvases -->
+<canvas id="fireworks"></canvas>
+<canvas id="confetti"></canvas>
+<canvas id="snow"></canvas>
+
+<!-- Audio -->
+<audio id="correctSound" src="https://freesound.org/data/previews/331/331912_3248244-lq.mp3"></audio>
+<audio id="fireworkSound" src="https://freesound.org/data/previews/341/341695_5121236-lq.mp3"></audio>
+
+<script>
+// --- Slide transition ---
+function goToQuiz(){
+  document.getElementById('introSlide').classList.add('hidden');
+  document.getElementById('quizSlide').classList.remove('hidden');
+  startSnow();
+}
+
+// --- Quiz logic ---
+const correctAnswers = [1,5];
+let selectedCorrect = 0;
+let answered = [];
+
+function checkAnswer(choice){
+  if(!answered.includes(choice)){
+    answered.push(choice);
+    if(correctAnswers.includes(choice)) selectedCorrect++;
+  }
+  if(selectedCorrect === correctAnswers.length){
+    document.getElementById('win').style.display='flex';
+    document.getElementById('correctSound').play();
+    document.getElementById('fireworkSound').play();
+    startFireworks();
+    startConfetti();
+  }
+}
+
+// --- Fireworks ---
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.addEventListener('resize',()=>{
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+});
+
+let fireworks=[];
+let particles=[];
+function random(min,max){return Math.random()*(max-min)+min;}
+class Firework{constructor(){this.x=random(50,canvas.width-50);this.y=canvas.height;this.targetY=random(100,canvas.height/2);this.color=`hsl(${random(300,350)},100%,70%)`;this.speed=random(4,7);this.exploded=false;}
+update(){if(this.y<=this.targetY&&!this.exploded){this.explode();this.exploded=true;}if(!this.exploded)this.y-=this.speed;}
+draw(){if(!this.exploded){ctx.beginPath();ctx.arc(this.x,this.y,4,0,Math.PI*2);ctx.fillStyle=this.color;ctx.fill();}}
+explode(){for(let i=0;i<25;i++){particles.push(new Particle(this.x,this.y,this.color));}}
+}
+class Particle{constructor(x,y,color){this.x=x;this.y=y;this.color=color;this.speedX=random(-5,5);this.speedY=random(-5,5);this.alpha=1;}
+update(){this.x+=this.speedX;this.y+=this.speedY;this.alpha-=0.03;}
+draw(){ctx.beginPath();ctx.arc(this.x,this.y,3,0,Math.PI*2);ctx.fillStyle=this.color;ctx.globalAlpha=this.alpha;ctx.fill();ctx.globalAlpha=1;}}
+function startFireworks(){setInterval(()=>{fireworks.push(new Firework());},400);animate();}
+function animate(){ctx.fillStyle='rgba(0,0,0,0.2)';ctx.fillRect(0,0,canvas.width,canvas.height);
+fireworks.forEach((f,i)=>{f.update();f.draw();if(f.exploded)fireworks.splice(i,1);});
+particles.forEach((p,i)=>{p.update();p.draw();if(p.alpha<=0)particles.splice(i,1);});
+requestAnimationFrame(animate);}
+
+// --- Confetti ---
+const confettiCanvas=document.getElementById('confetti');
+const confettiCtx=confettiCanvas.getContext('2d');
+confettiCanvas.width=window.innerWidth;
+confettiCanvas.height=window.innerHeight;
+let confettiPieces=[];
+class Confetti{constructor(){this.x=random(0,confettiCanvas.width);this.y=random(-100,0);this.size=random(5,10);this.speedY=random(2,5);this.color=`hsl(${random(300,350)},100%,70%)`;}
+update(){this.y+=this.speedY;if(this.y>confettiCanvas.height)this.y=random(-100,0);}
+draw(){confettiCtx.fillStyle=this.color;confettiCtx.fillRect(this.x,this.y,this.size,this.size);}}
+function startConfetti(){for(let i=0;i<150;i++) confettiPieces.push(new Confetti());confettiAnimate();}
+function confettiAnimate(){confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);confettiPieces.forEach(c=>{c.update();c.draw();});requestAnimationFrame(confettiAnimate);}
+
+// --- Snow ---
+const snowCanvas=document.getElementById('snow');
+const snowCtx=snowCanvas.getContext('2d');
+snowCanvas.width=window.innerWidth;
+snowCanvas.height=window.innerHeight;
+let snowflakes=[];
+class Snowflake{constructor(){this.x=random(0,snowCanvas.width);this.y=random(-100,0);this.size=random(2,6);this.speedY=random(1,3);this.speedX=random(-1,1);}
+update(){this.y+=this.speedY;this.x+=this.speedX;if(this.y>snowCanvas.height){this.y=random(-50,0);this.x=random(0,snowCanvas.width);}}
+draw(){snowCtx.beginPath();snowCtx.arc(this.x,this.y,this.size,0,Math.PI*2);snowCtx.fillStyle='white';snowCtx.fill();}}
+function startSnow(){for(let i=0;i<100;i++) snowflakes.push(new Snowflake());snowAnimate();}
+function snowAnimate(){snowCtx.clearRect(0,0,snowCanvas.width,snowCanvas.height);snowflakes.forEach(s=>{s.update();s.draw();});requestAnimationFrame(snowAnimate);}
+</script>
+</body>
+</html>
